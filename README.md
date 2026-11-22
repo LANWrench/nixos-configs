@@ -45,7 +45,7 @@ nix-config/
 │   ├── containers.nix        #   podman
 │   ├── gaming.nix            #   gamemode, gamescope, steam, emulators
 │   ├── health-banner.nix     #   `nixos-health` script + the hook that runs it per terminal
-│   ├── local-llm.nix         #   llama.cpp server + Hermes Agent
+│   ├── local-llm.nix         #   llama.cpp server (LiteLLM-only access)
 │   ├── virtualization.nix    #   libvirt/QEMU (adds libvirtd group)
 │   └── voice-capture.nix     #   EVISTR recorder → whisper → Obsidian (+ voice-capture/)
 │
@@ -91,7 +91,7 @@ platforms, desktops, or hosts.
 | Update schedule, garbage collection | `features/auto-update.nix` |
 | Backups / snapshots | `features/backup.nix`, `features/btrfs-snapshots.nix` |
 | Terminal health banner | `features/health-banner.nix` |
-| Local LLM server | `features/local-llm.nix` (GPU tuning in `hardware.nix`) |
+| Local LLM server | `features/local-llm.nix` (GPU tuning in `hardware.nix`); models runbook: [docs/local-llm.md](docs/local-llm.md) |
 | Which secrets exist + who can decrypt | `secrets/secrets.nix` |
 
 ## Where does a new thing go?
