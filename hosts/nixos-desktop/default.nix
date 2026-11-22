@@ -48,7 +48,7 @@
     5173 # npm tubtrack test site
   ];
 
-  # Binary cache for CUDA packages (this host builds ollama-cuda etc. weekly
+  # Binary cache for CUDA packages (this host builds llama-cpp/whisper-cpp CUDA weekly
   # via auto-update; CUDA is unfree so cache.nixos.org never has it).
   # `extra-` appends to the defaults instead of replacing them.
   nix.settings = {

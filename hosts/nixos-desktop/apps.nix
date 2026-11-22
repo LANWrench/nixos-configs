@@ -139,7 +139,7 @@
       };
       # Default stays a local model (no cloud cost); switch with /models in the TUI.
       # Must be one of the model_names LiteLLM exposes (see app01 litellmConfig).
-      model = "litellm/fast-qwen-27b";
+      model = "litellm/local-smart-qwen3.8-27b";
     };
 
     programs.vscode = {

@@ -56,8 +56,10 @@
       ctx-size = 131072; # Hermes Agent requires >= 64k; VRAM-dependent (KV cache grows with it)
       parallel = 1;
       flash-attn = "on";
-      # Quantized KV cache: halves context VRAM for near-zero quality cost,
-      # so a ~20GB model + 32k ctx fits comfortably in 24GB
+      # 4-bit KV cache: roughly a quarter of f16's context VRAM, which is what
+      # lets the 17GB 27B run at 128k ctx in 24GB. Not free — K is the more
+      # quantization-sensitive half; q8_0 K is the first step up if long
+      # agent sessions get sloppy (check nvidia-smi headroom after).
       cache-type-k = "q4_0";
       cache-type-v = "q4_0";
     };
