@@ -93,6 +93,17 @@ Any `llama-server` long flag (minus the `--`) can go in a role's section and
 overrides the global settings in `hardware.nix`. Example: `ctx-size = 32768`
 for a model too big to fit the full context.
 
+**Sampling:** when you add a model, copy the sampling values from its model
+card (the "thinking mode" set for Qwen) into its section: `temp`, `top-p`,
+`top-k`, `min-p`, `presence-penalty`. They're defaults only; a client that sends
+its own values wins. llama.cpp's built-in defaults (top-k 40, min-p 0.05) are
+not what Qwen recommends.
+
+**Output cap:** `n-predict = 32768` in `local-llm.nix` limits any request that
+doesn't set `max_tokens`. Without it (llama.cpp's default is unlimited), a model
+stuck in a loop holds the single slot until the context fills, and every other
+request queues behind it.
+
 ## Check it's working
 
 ```sh

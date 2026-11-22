@@ -18,6 +18,12 @@ let
   # then request model "local-test" (the router loads the file at that moment;
   # unload it first in the web UI if it's already loaded). A model that proves
   # itself graduates to smart/fast here. Runbook: docs/local-llm.md.
+  #
+  # Sampling values are each model card's recommended set for thinking mode
+  # (Qwen's default). They're only defaults: a client that sends its own
+  # temperature etc. overrides them. Thinking off wants different values
+  # (temp 0.7, top-p 0.8, presence-penalty 1.5) — the client has to send those,
+  # since the server can't tell which mode a request uses.
   modelsPreset = pkgs.writeText "llama-cpp-models-preset.ini" ''
     # Official Qwen ships an MTP draft head (separate mtp-*.gguf in the
     # unsloth repo) → speculative decoding for a big decode speedup.
@@ -26,9 +32,21 @@ let
     model = ${modelsDir}/Qwen3.8-27B-UD-Q4_K_M.gguf
     spec-type = draft-mtp
     spec-draft-model = ${modelsDir}/mtp-Qwen3.8-27B-Q4_0.gguf
+    temp = 1.0
+    top-p = 0.95
+    top-k = 20
+    min-p = 0.0
+    presence-penalty = 0.0
 
+    # Qwen3.6's card adds presence-penalty 1.5 for general tasks (0.0 and
+    # temp 0.6 for precise coding).
     [local-fast]
     model = ${modelsDir}/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf
+    temp = 1.0
+    top-p = 0.95
+    top-k = 20
+    min-p = 0.0
+    presence-penalty = 1.5
 
     [local-test]
     model = ${modelsDir}/local-test.gguf
@@ -56,6 +74,12 @@ in
       jinja = true; # use the model's own chat template — required for tool calling (agents)
       webui-mcp-proxy = true;
       models-max = 1; # single GPU: only one model fits, so evict the current one before loading the next (avoids OOM on swap)
+      # Default output cap for requests that don't send max_tokens (Open WebUI
+      # doesn't). llama.cpp's default is unlimited, and with one slot a model
+      # stuck in a loop holds the GPU until the context fills (~30 min at 128k).
+      # 32768 is what Qwen's own coding evals use; a client asking for more
+      # still gets it.
+      n-predict = 32768;
     };
   };
 
