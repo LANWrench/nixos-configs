@@ -15,6 +15,13 @@
 
     programs.fish = {
       enable = true;
+      # ls views beyond fish's built-in ll and la. ld only shadows the linker
+      # in interactive fish; build tools still find the real one.
+      shellAliases = {
+        lt = "ls -lht"; # newest first
+        lS = "ls -lhS"; # largest first
+        ld = "ls -ld */"; # directories only
+      };
       # One-shot Claude queries without quoting: `q why is my disk full`.
       # "$argv" joins all arguments into a single prompt string.
       functions.q = ''claude -p "$argv"'';
