@@ -97,10 +97,31 @@
     # nothing to maintain in this file. The plugin is auto-installed by opencode into
     # ~/.config/opencode/node_modules (not managed here).
     #
-    # The provider block is still required because our proxy is remote (the plugin's
-    # auto-detect only probes localhost). The API key is a LiteLLM key (master or a
-    # minted virtual key) via LITELLM_API_KEY — never hardcoded (it would land in the
-    # world-readable Nix store).
+    # On opencode 2.x the plugin (1.11.0) can't see the provider block below: it
+    # sets up before opencode registers configured providers, so it falls back to
+    # probing localhost:4000/8000/8080 — and on this box it finds llama-server on
+    # 8080 and lists only the raw local models. Its env vars still work, so the
+    # wrapper sets them. They must reach opencode's background server
+    # (`opencode serve --service`), which inherits them from the opencode that
+    # starts it — after changing this, run `opencode service stop` once.
+    # The key is read from the agenix file at launch, never put in the Nix store
+    # (which is world-readable).
+    #
+    # The provider block stays: it's what the plugin reads on opencode 1.x and
+    # what it should read once it supports opencode 2.
+    programs.opencode.package = pkgs.symlinkJoin {
+      name = "opencode-litellm-${pkgs.opencode.version}";
+      paths = [ pkgs.opencode ];
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      # Replace (not wrapProgram) the symlinked bin/opencode: it's itself a wrapper
+      # around bin/.opencode-wrapped, which wrapProgram would clobber.
+      postBuild = ''
+        rm $out/bin/opencode
+        makeWrapper ${pkgs.opencode}/bin/opencode $out/bin/opencode \
+          --set LITELLM_BASE_URL https://llm.handmc.net/v1 \
+          --run 'LITELLM_API_KEY="$(tr -d "\n" < ${config.age.secrets."opencode-env".path})"; export LITELLM_API_KEY'
+      '';
+    };
     programs.opencode.settings = {
       "$schema" = "https://opencode.ai/config.json";
       plugin = [ "opencode-plugin-litellm@latest" ];

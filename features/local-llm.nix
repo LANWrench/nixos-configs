@@ -1,11 +1,15 @@
-{ config, pkgs, inputs, ... }:
+{ config, pkgs, ... }:
 
 let
   modelsDir = "/var/lib/llama-cpp/models";
 
-  # The models the router serves, under stable role names. Clients (Hermes,
-  # LiteLLM on app01) ask for the role, never a filename — so swapping the
-  # model behind a role is a one-line change here and nothing else moves.
+  # The only remote client: every harness reaches these models through the
+  # fleet LiteLLM gateway on app01 (llm.handmc.net), never this port directly.
+  litellmHost = "172.30.20.105"; # app01
+
+  # The models the router serves, under stable role names. Clients (LiteLLM on
+  # app01) ask for the role, never a filename — so swapping the model behind a
+  # role is a one-line change here and nothing else moves.
   # Each section is also where per-model overrides go (spec-type, ctx-size…).
   #
   # local-test is a fixed slot pointing at a symlink, for trying models out
@@ -13,7 +17,7 @@ let
   #   sudo ln -sfn <some-model>.gguf /var/lib/llama-cpp/models/local-test.gguf
   # then request model "local-test" (the router loads the file at that moment;
   # unload it first in the web UI if it's already loaded). A model that proves
-  # itself graduates to smart/fast here.
+  # itself graduates to smart/fast here. Runbook: docs/local-llm.md.
   modelsPreset = pkgs.writeText "llama-cpp-models-preset.ini" ''
     # Official Qwen ships an MTP draft head (separate mtp-*.gguf in the
     # unsloth repo) → speculative decoding for a big decode speedup.
@@ -33,9 +37,9 @@ in
 {
   # Local LLM server (llama.cpp llama-server, router mode).
   # OpenAI-compatible API at http://localhost:8080/v1 (+ built-in web UI on
-  # the same port) for AI tools (Hermes Agent, etc.). Router mode serves the
-  # models declared in `modelsPreset` behind one endpoint, loading/unloading
-  # on demand — requests pick one via the "model" field.
+  # the same port). Router mode serves the models declared in `modelsPreset`
+  # behind one endpoint, loading/unloading on demand — requests pick one via
+  # the "model" field.
   #
   # The systemd unit runs with ProtectHome, so models CANNOT live in /home:
   # drop .gguf files into /var/lib/llama-cpp/models (sudo cp). A file there
@@ -45,7 +49,7 @@ in
   # → hosts/<name>/hardware.nix.
   services.llama-cpp = {
     enable = true;
-    openFirewall = true;
+    openFirewall = false; # opened to LiteLLM only, below
     settings = {
       models-preset = modelsPreset;
       host = "0.0.0.0";
@@ -55,8 +59,10 @@ in
     };
   };
 
-  # Hermes Agent CLI — talks to the llama-server above (home-manager)
-  home-manager.users.michael.home.packages = [
-    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default
-  ];
+  # The server has no API key, so the port is reachable only from LiteLLM
+  # (plus localhost, which the firewall never filters). nixos-fw is flushed
+  # and rebuilt on every firewall reload, so -A never stacks duplicates.
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -p tcp -s ${litellmHost} --dport ${toString config.services.llama-cpp.port} -j nixos-fw-accept
+  '';
 }
