@@ -87,6 +87,6 @@ in
   # (plus localhost, which the firewall never filters). nixos-fw is flushed
   # and rebuilt on every firewall reload, so -A never stacks duplicates.
   networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -p tcp -s ${litellmHost} --dport ${toString config.services.llama-cpp.port} -j nixos-fw-accept
+    iptables -A nixos-fw -p tcp -s ${litellmHost} --dport ${toString config.services.llama-cpp.settings.port} -j nixos-fw-accept
   '';
 }
