@@ -7,14 +7,14 @@
   programs.niri.enable = true;
 
   # Dank Material Shell
-  programs.dms-shell = {
+  programs.dux-shell = {
     enable = true;
     systemd.enable = true;  # Auto-start via systemd
   };
 
   # DMS Material greeter (greetd-based) — matches the DMS shell for a
   # cohesive login screen. Rollback: previous generation from boot menu.
-  services.displayManager.dms-greeter = {
+  services.displayManager.dux-greeter = {
     enable = true;
     compositor.name = "niri";
   };
