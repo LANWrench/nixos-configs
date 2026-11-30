@@ -10,6 +10,11 @@
   home-manager.users.michael = {
     programs.ssh = {
       enable = true;
+      # Home Manager's legacy `Host *` block only restated OpenSSH's built-in
+      # defaults (ForwardAgent no, ControlMaster no, ServerAliveInterval 0...),
+      # and /etc/ssh/ssh_config sets none of those keys, so dropping it changes
+      # nothing. Put real fleet-wide options in settings."*" if ever needed.
+      enableDefaultConfig = false;
 
       settings = {
         # --- LAN nodes (172.30.20.0/24) ---
