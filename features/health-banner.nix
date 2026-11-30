@@ -63,7 +63,16 @@
       # Failed services - system and user
       mapfile -t failed_system < <(systemctl list-units --state=failed --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}')
       mapfile -t failed_user < <(systemctl --user list-units --state=failed --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}')
-      failed_total=$(( ''${#failed_system[@]} + ''${#failed_user[@]} ))
+      # Crash loops: a unit with Restart= never reaches "failed" — between
+      # attempts it sits in auto-restart (llama-cpp waits 5min there), so the
+      # failed list alone reports a crash-looping service as healthy.
+      _loop_states=auto-restart,failed-before-auto-restart
+      mapfile -t looping_system < <(systemctl list-units --state=$_loop_states --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}')
+      mapfile -t looping_user < <(systemctl --user list-units --state=$_loop_states --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}')
+      # Units to point the hint commands at (failed first, then looping)
+      problem_system=("''${failed_system[@]}" "''${looping_system[@]}")
+      problem_user=("''${failed_user[@]}" "''${looping_user[@]}")
+      failed_total=$(( ''${#problem_system[@]} + ''${#problem_user[@]} ))
 
       # Check for pending reboot: kernel of the current system generation
       # differs from the one we booted (uname -r always reports the booted
@@ -146,14 +155,26 @@
       for u in "''${failed_user[@]}"; do
         alert_lines+=("''${RED}✗ $u — failed (user)''${NC}")
       done
+      # "crash-looping (N restarts)", or just "failing, will restart" on the first failure
+      loop_label() {
+        local n
+        n=$(systemctl "$@" -p NRestarts --value 2>/dev/null)
+        if [ "''${n:-0}" -gt 0 ] 2>/dev/null; then echo "crash-looping ($n restarts)"; else echo "failing, will restart"; fi
+      }
+      for u in "''${looping_system[@]}"; do
+        alert_lines+=("''${RED}✗ $u — $(loop_label show "$u")''${NC}")
+      done
+      for u in "''${looping_user[@]}"; do
+        alert_lines+=("''${RED}✗ $u — $(loop_label --user show "$u") (user)''${NC}")
+      done
       if [ "$failed_total" -eq 1 ]; then
         # Single failure: print copy-pasteable commands
-        if [ "''${#failed_user[@]}" -eq 1 ]; then
-          hint_lines+=("logs:   journalctl --user -eu ''${failed_user[0]}")
-          hint_lines+=("status: systemctl --user status ''${failed_user[0]}")
+        if [ "''${#problem_user[@]}" -eq 1 ]; then
+          hint_lines+=("logs:   journalctl --user -eu ''${problem_user[0]}")
+          hint_lines+=("status: systemctl --user status ''${problem_user[0]}")
         else
-          hint_lines+=("logs:   journalctl -eu ''${failed_system[0]}")
-          hint_lines+=("status: systemctl status ''${failed_system[0]}")
+          hint_lines+=("logs:   journalctl -eu ''${problem_system[0]}")
+          hint_lines+=("status: systemctl status ''${problem_system[0]}")
         fi
       elif [ "$failed_total" -gt 1 ]; then
         hint_lines+=("logs:   journalctl -eu <unit>   (add --user for user units)")
