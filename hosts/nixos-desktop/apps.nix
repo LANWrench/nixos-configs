@@ -93,8 +93,9 @@
     # opencode pointed at the fleet LiteLLM gateway (llm.handmc.net → app01:4000).
     # The opencode-plugin-litellm plugin queries the proxy's /v1/models at startup
     # and registers every model automatically — so the model list lives ONLY in
-    # LiteLLM's config.yaml. Add a model there and it shows up here on next launch;
-    # nothing to maintain in this file. The plugin is auto-installed by opencode into
+    # LiteLLM (its database, edited in the UI). Add a role there and it shows up
+    # here on next launch (after `opencode service stop`); nothing to maintain in
+    # this file. The plugin is auto-installed by opencode into
     # ~/.config/opencode/node_modules (not managed here).
     #
     # On opencode 2.x the plugin (1.11.0) can't see the provider block below: it
@@ -135,23 +136,26 @@
           apiKey = "{file:${config.age.secrets."opencode-env".path}}";
         };
       };
+      # Role names, not models: what each role points at is managed in LiteLLM's
+      # UI (https://llm.handmc.net/ui -> Models), so swapping a model never
+      # touches this file. Role guide: ~/nix-fleet/LLM-ROLES.md.
       agent = {
         build = {
-          model = "litellm/smart-deepseek-v4-pro";
+          model = "litellm/code";
           permission = {
             edit = "allow";
             bash = "allow";
           };
         };
         plan = {
-          model = "litellm/oracle-gpt-5.6-sol";
+          model = "litellm/reason";
           permission = {
             edit = "deny";
             bash = "ask";
           };
         };
         chat = {
-          model = "litellm/chat-deepseek-flash";
+          model = "litellm/chat";
           permission = {
             edit = "deny";
             bash = "deny";
@@ -159,8 +163,8 @@
         };
       };
       # Default stays a local model (no cloud cost); switch with /models in the TUI.
-      # Must be one of the model_names LiteLLM exposes (see app01 litellmConfig).
-      model = "litellm/local-smart-qwen3.8-27b";
+      # Must be one of the role names LiteLLM exposes.
+      model = "litellm/local-smart";
     };
 
     programs.vscode = {
