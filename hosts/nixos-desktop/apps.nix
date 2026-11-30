@@ -94,9 +94,11 @@
     # The opencode-plugin-litellm plugin queries the proxy's /v1/models at startup
     # and registers every model automatically — so the model list lives ONLY in
     # LiteLLM (its database, edited in the UI). Add a role there and it shows up
-    # here on next launch (after `opencode service stop`); nothing to maintain in
+    # here on next launch; nothing to maintain in
     # this file. The plugin is auto-installed by opencode into
-    # ~/.config/opencode/node_modules (not managed here).
+    # ~/.config/opencode/node_modules (not managed here). It caches the list in
+    # ~/.cache/opencode-litellm/ and can keep a stale one across restarts: after
+    # adding or removing a role, `opencode service stop` and delete that cache.
     #
     # On opencode 2.x the plugin (1.11.0) can't see the provider block below: it
     # sets up before opencode registers configured providers, so it falls back to
