@@ -14,6 +14,13 @@
     ];
     plymouth.enable = true;
 
+    # Kernel 7.3 added hid-steelseries-arctis, which claims the Arctis 7 dongle
+    # (1038:12ad). ~3s after it binds, the hub port drops ("disabled by hub
+    # (EMI?)") and the headset vanishes. hid-generic (the 7.2 behaviour) is fine.
+    # Retry dropping this on a future kernel: remove, rebuild, replug, check
+    # `journalctl -k | grep 1-1-port1`.
+    blacklistedKernelModules = [ "hid_steelseries_arctis" ];
+
     # Fix Elgato Cam Link 4K
     extraModprobeConfig = ''
       options uvcvideo nodrop=0
