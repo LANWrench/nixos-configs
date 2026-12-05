@@ -143,7 +143,7 @@
       # touches this file. Role guide: ~/nix-fleet/LLM-ROLES.md.
       agent = {
         build = {
-          model = "litellm/cloud";
+          model = "litellm/general";
           permission = {
             edit = "allow";
             bash = "allow";
@@ -157,7 +157,7 @@
           };
         };
         chat = {
-          model = "litellm/cloud";
+          model = "litellm/general";
           permission = {
             edit = "deny";
             bash = "deny";
