@@ -143,21 +143,21 @@
       # touches this file. Role guide: ~/nix-fleet/LLM-ROLES.md.
       agent = {
         build = {
-          model = "litellm/code";
+          model = "litellm/cloud";
           permission = {
             edit = "allow";
             bash = "allow";
           };
         };
         plan = {
-          model = "litellm/reason";
+          model = "litellm/strong";
           permission = {
             edit = "deny";
             bash = "ask";
           };
         };
         chat = {
-          model = "litellm/chat";
+          model = "litellm/cloud";
           permission = {
             edit = "deny";
             bash = "deny";
@@ -166,7 +166,7 @@
       };
       # Default stays a local model (no cloud cost); switch with /models in the TUI.
       # Must be one of the role names LiteLLM exposes.
-      model = "litellm/local-smart";
+      model = "litellm/local";
     };
 
     programs.vscode = {

@@ -40,7 +40,7 @@ let
     ALIASES_FILE = "${stateDir}/aliases.txt";
     PROJECTS_FILE = "${stateDir}/projects.txt";
     LITELLM_BASE_URL = "https://llm.handmc.net/v1";
-    TRIAGE_MODEL = "bulk"; # LiteLLM role for unattended work; cheap cloud model, keeps triage off the local GPU
+    TRIAGE_MODEL = "cloud"; # LiteLLM role (everyday cloud model); keeps triage off the local GPU
     CAPTURE_TZ = "America/Chicago";
     # Compressed audio kept + embedded in the vault (no separate raw archive).
     # 99_ prefix sorts the folder to the bottom of the vault file list.

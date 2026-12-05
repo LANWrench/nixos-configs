@@ -7,7 +7,7 @@ let
   # fleet LiteLLM gateway on app01 (llm.handmc.net), never this port directly.
   litellmHost = "172.30.20.105"; # app01
 
-  # Which model each role uses (local-smart / local-fast / local-test) is NOT
+  # Which model the `local` and `test` roles use is NOT
   # set here: the roles live in LiteLLM's database and are repointed in its UI
   # (https://llm.handmc.net/ui -> Models), pointing at the model names below.
   # This file only decides which models exist and how each one runs.

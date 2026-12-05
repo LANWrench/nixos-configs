@@ -6,13 +6,12 @@ It serves **every `.gguf` file** in `/var/lib/llama-cpp/models` under its file
 name without `.gguf`, e.g. `Qwen3.8-27B-UD-Q4_K_M`.
 
 Clients never ask for a file. Everything goes through LiteLLM (app01,
-`llm.handmc.net`), which maps three **roles** onto those files:
+`llm.handmc.net`), which maps **roles** onto those files:
 
 | Role | Purpose |
 |---|---|
-| `local-smart` | Best local quality; opencode's default |
-| `local-fast` | Quick answers (small-active MoE) |
-| `local-test` | Scratch slot for trying models |
+| `local` | The local model in use; opencode's default |
+| `test` | Scratch slot for trying a model (cloud or local) |
 
 Which file each role uses is set in **LiteLLM's UI**, not in this repo:
 `https://llm.handmc.net/ui` → Models → the role → model `openai/<file name>`.
@@ -56,8 +55,9 @@ MTP head uses about 21.4 GB in total.
    sudo systemctl restart llama-cpp
    curl -s localhost:8080/v1/models | jq -r '.data[].id'   # should list <file>
    ```
-3. Point `local-test` at it in the LiteLLM UI: model `openai/<file>`.
-4. Use it: pick `local-test` in opencode (`/models` → `litellm/local-test`),
+3. Point `test` at it in the LiteLLM UI: model `openai/<file>`, API base
+   `http://172.30.10.79:8080/v1`, key `none`.
+4. Use it: pick `test` in opencode (`/models` → `litellm/test`),
    Open WebUI or Hermes. Or test the file directly in the llama.cpp web UI at
    `http://localhost:8080`.
 
@@ -65,12 +65,12 @@ A model with no section in `features/local-llm.nix` runs on the global
 settings from `hosts/nixos-desktop/hardware.nix`, without MTP and with
 llama.cpp's default sampling. That's fine for a first look.
 
-## Promote a model to smart or fast
+## Make a model the local default
 
 1. If it needs settings (MTP, the model card's sampling values, a smaller
    context), add a section to `features/local-llm.nix` named exactly like the
    file (see below) and `nixos-rebuild switch`.
-2. In the LiteLLM UI, point `local-smart` or `local-fast` at
+2. In the LiteLLM UI, point `local` at
    `openai/<file name>`.
 
 Nothing else changes: opencode, Open WebUI and Hermes all ask for the role.
