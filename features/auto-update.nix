@@ -59,7 +59,9 @@ let
       echo "==> Build succeeded; committing flake.lock and switching"
       # Commit only flake.lock, never other working-tree changes.
       runuser -u michael -- git add -- flake.lock
-      runuser -u michael -- git commit -c user.name="NixOS Auto-Update" -c user.email=nixos-upgrade@nixos-desktop -m "flake.lock: weekly auto-update" -- flake.lock
+      # Identity overrides must precede the subcommand: `git commit -c <commit>`
+      # means "reuse that commit's message" and conflicts with -m.
+      runuser -u michael -- git -c user.name="NixOS Auto-Update" -c user.email=nixos-upgrade@nixos-desktop commit -m "flake.lock: weekly auto-update" -- flake.lock
       nixos-rebuild switch --flake "${flakeDir}#${host}"
       echo "==> Update complete"
     '';
