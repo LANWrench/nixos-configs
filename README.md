@@ -47,7 +47,7 @@ nix-config/
 │   ├── health-banner.nix     #   `nixos-health` script + the hook that runs it per terminal
 │   ├── local-llm.nix         #   llama.cpp server (LiteLLM-only access)
 │   ├── virtualization.nix    #   libvirt/QEMU (adds libvirtd group)
-│   └── voice-capture.nix     #   EVISTR recorder → whisper → Obsidian (+ voice-capture/)
+│   └── voice-capture.nix     #   EVISTR recorder → `voice-capture` TUI → whisper → Obsidian (docs/voice-capture.md)
 │
 ├── hosts/                    # One folder per machine
 │   ├── nixos-desktop/
@@ -61,6 +61,8 @@ nix-config/
 ├── secrets/                  # agenix-encrypted secrets (safe to commit)
 └── docs/
     ├── new-host.md           # Step-by-step: adding a machine (physical or WSL)
+    ├── local-llm.md          # Local LLM runbook: models, roles, VRAM
+    ├── voice-capture.md      # Voice-note app + pipeline runbook
     └── design-history.md     # Original design doc (historical; layout has since changed)
 ```
 
@@ -92,6 +94,7 @@ platforms, desktops, or hosts.
 | Backups / snapshots | `features/backup.nix`, `features/btrfs-snapshots.nix` |
 | Terminal health banner | `features/health-banner.nix` |
 | Local LLM server | `features/local-llm.nix` (GPU tuning in `hardware.nix`); models runbook: [docs/local-llm.md](docs/local-llm.md) |
+| Voice notes (EVISTR recorder) | `features/voice-capture.nix` + `features/voice-capture/`; runbook: [docs/voice-capture.md](docs/voice-capture.md) |
 | Which secrets exist + who can decrypt | `secrets/secrets.nix` |
 
 ## Where does a new thing go?

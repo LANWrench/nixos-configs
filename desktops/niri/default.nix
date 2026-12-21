@@ -46,6 +46,10 @@
   environment.systemPackages = with pkgs; [
     xwayland-satellite  # XWayland support for legacy apps
     nautilus  # GNOME Files — file manager (niri ships none; uses the gvfs backend below)
+    # `gio` CLI (glib's bin output). Electron apps (Obsidian, VS Code, …)
+    # move files to the trash by exec'ing `gio trash`; without it on PATH every
+    # "move to system trash" fails. A GNOME session provides it; niri doesn't.
+    glib
   ];
 
   # Services needed for Niri

@@ -21,7 +21,11 @@
     home.packages = with pkgs; [
       # Browsers and communication
       brave
-      pkgs-stable.discord # Use stable to avoid Electron build issues
+      # unstable, not stable: 1.0.171 dropped the legacy module updater and
+      # crashes ("Cannot find module 'discord_desktop_core'") without the
+      # localModulesRoot fix (nixpkgs #596428). Unstable has it; the 26.11
+      # backport (#602224) merged 2026-12-16 but isn't in the channel yet.
+      pkgs.discord
       pkgs-stable.mailspring # Use stable to avoid Electron build issues
 
       # File managers and utilities
@@ -35,6 +39,31 @@
 
       # Media
       vlc
+
+      # 3D printing — slicer for the Flashforge Adventurer 5M Pro (built-in
+      # profile; sends jobs over LAN). Camera isn't shown in stock Orca: use
+      # http://<printer-ip>:8080/?action=stream in a browser.
+      #
+      # Wrapped: with the session-wide Nvidia GL tweaks (hardware.nix) its menus
+      # flicker and sometimes don't open. Dropping them for Orca only, plus
+      # WebKit's DMA-BUF renderer, fixed it (tested 2026-12-17; GDK_BACKEND=x11
+      # alone did not). All four changed together: the culprit wasn't narrowed
+      # down, __GL_THREADED_OPTIMIZATION being the likeliest.
+      (symlinkJoin {
+        name = "orca-slicer-nvidia-fix-${orca-slicer.version}";
+        paths = [ orca-slicer ];
+        nativeBuildInputs = [ makeWrapper ];
+        # Replace the symlinked bin/orca-slicer (itself a nixpkgs wrapper) rather
+        # than wrapProgram, which would clobber its .orca-slicer-wrapped target.
+        postBuild = ''
+          rm $out/bin/orca-slicer
+          makeWrapper ${orca-slicer}/bin/orca-slicer $out/bin/orca-slicer \
+            --unset __GL_THREADED_OPTIMIZATION \
+            --unset __GL_GSYNC_ALLOWED \
+            --unset __GL_VRR_ALLOWED \
+            --set WEBKIT_DISABLE_DMABUF_RENDERER 1
+        '';
+      })
 
       # AI
       # unstable, not stable: 26.05 froze lmstudio at 0.4.15; unstable tracks
