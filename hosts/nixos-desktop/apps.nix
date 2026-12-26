@@ -8,7 +8,20 @@
 # This machine's user apps and their settings (home-manager).
 {
   # Function form: `config` here is home-manager's (secret paths, home dir).
-  home-manager.users.michael = { config, ... }: {
+  home-manager.users.michael = { config, ... }: let
+    # Global agent instructions: a pointer to AI Home, which holds the content.
+    # Kept on this host, not in common/, so personal context stays off wsl-work.
+    aiHomeContext = ''
+      My persistent AI environment (AI_HOME) is ${config.home.homeDirectory}/ai-home.
+
+      Before substantive work, read AI_HOME/AGENTS.md and follow it. Read only
+      the context relevant to the current task. If AI_HOME or a file in it is
+      unavailable, say so rather than guessing.
+    '';
+  in {
+    programs.claude-code.context = aiHomeContext; # ~/.claude/CLAUDE.md
+    programs.opencode.context = aiHomeContext; # ~/.config/opencode/AGENTS.md
+
     # Decrypt to a fixed absolute path. The home-manager agenix module otherwise
     # decrypts under ${XDG_RUNTIME_DIR}, and that literal string ends up in
     # opencode's JSON config — opencode does NOT expand env vars in {file:...}
