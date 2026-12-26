@@ -16,7 +16,7 @@ Clients never ask for a file. Everything goes through LiteLLM (app01,
 Which file each role uses is set in **LiteLLM's UI**, not in this repo:
 `https://llm.handmc.net/ui` → Models → the role → model `openai/<file name>`.
 It applies immediately. The full role list (cloud roles too) and how to edit
-them: `~/nix-fleet/LLM-ROLES.md`.
+them: `~/projects/nix-fleet/LLM-ROLES.md`.
 
 Only one model is in VRAM at a time (`models-max = 1`). Asking for a model
 other than the loaded one unloads it and loads the new one, which takes about

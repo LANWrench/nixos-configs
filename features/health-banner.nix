@@ -1,5 +1,8 @@
 { config, pkgs, lib, ... }:
 
+let
+  flakeDir = import ../lib/flake-dir.nix;
+in
 {
   # Terminal status banner - shows service health on new terminal
 
@@ -104,7 +107,7 @@
 
       # Check for available flake updates (lock file older than 7 days)
       updates_available="unknown"
-      _lock="$HOME/nix-config/flake.lock"
+      _lock="${flakeDir}/flake.lock"
       if [ -f "$_lock" ]; then
         lock_days=$(( (now - $(stat -c %Y "$_lock" 2>/dev/null || echo "$now")) / 86400 ))
         if [ "$lock_days" -gt 7 ]; then
@@ -119,7 +122,7 @@
       # each year. The one-month grace (Jun / Dec, not May / Nov) means we don't
       # nag the day a release drops, before its cache has settled.
       stable_behind=""
-      flake_file="$HOME/nix-config/flake.nix"
+      flake_file="${flakeDir}/flake.nix"
       if [ -f "$flake_file" ]; then
         # Pull "26.05" out of:  nixpkgs-stable.url = "...nixos-26.05";
         pinned_release=$(grep -oP 'nixpkgs-stable\.url = "github:nixos/nixpkgs/nixos-\K[0-9]{2}\.[0-9]{2}' "$flake_file" | head -1)
@@ -212,12 +215,12 @@
 
       if [ "$updates_available" != "unknown" ]; then
         alert_lines+=("''${YELLOW}! flake inputs stale — $updates_available''${NC}")
-        hint_lines+=("fix:    cd ~/nix-config && nix flake update")
+        hint_lines+=("fix:    cd ${flakeDir} && nix flake update")
       fi
 
       if [ -n "$stable_behind" ]; then
         alert_lines+=("''${YELLOW}! nixpkgs-stable behind — $stable_behind (pinned release likely EOL)''${NC}")
-        hint_lines+=("fix:    set nixpkgs-stable.url to nixos-''${stable_behind##* } in ~/nix-config/flake.nix")
+        hint_lines+=("fix:    set nixpkgs-stable.url to nixos-''${stable_behind##* } in ${flakeDir}/flake.nix")
       fi
 
       # Filesystems at >=90% capacity (deduped by device: / and /home are

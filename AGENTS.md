@@ -1,6 +1,6 @@
 # nix-config
 
-NixOS and Home Manager config for Michael's own machines. Servers are in `~/nix-fleet`.
+NixOS and Home Manager config for Michael's own machines. Servers are in `~/projects/nix-fleet`.
 
 Start with `README.md`: "Where is…?" finds existing settings and "Where does a new thing go?" places new ones. Runbooks are in `docs/`.
 

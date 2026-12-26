@@ -15,6 +15,7 @@ side and the user (home-manager) side of its topic, via
 nix-config/
 ├── flake.nix                 # Inputs + one line per host
 ├── lib/mkhost.nix            # Host builder (home-manager/agenix/stylix/pkgs-stable wiring)
+├── lib/flake-dir.nix         # Where this repo is cloned (auto-update and health banner use it)
 │
 ├── common/                   # EVERY machine, period (incl. WSL)
 │   ├── default.nix           #   aggregator — hosts import ../../common
@@ -167,7 +168,7 @@ every machine builds identical package versions.
 
 `common/ssh.nix` defines `ssh <alias>` for each fleet node (all log in as
 `deploy`), on every machine. Aliases mirror the Colmena node names in
-`~/nix-fleet/flake.nix` (a separate repo) — they are **not** linked
+`~/projects/nix-fleet/flake.nix` (a separate repo) — they are **not** linked
 automatically, so update `common/ssh.nix` when a node is added, removed, or
 re-IP'd there.
 

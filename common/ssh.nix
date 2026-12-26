@@ -1,7 +1,7 @@
 { config, pkgs, ... }:
 
 # SSH client config for the homelab fleet. Aliases mirror the Colmena node
-# names in ~/nix-fleet/flake.nix, so `ssh edge01` connects to the same host
+# names in ~/projects/nix-fleet/flake.nix, so `ssh edge01` connects to the same host
 # colmena deploys to. All fleet nodes log in as the `deploy` user.
 #
 # Update this list whenever a node is added/removed/re-IP'd in the fleet flake.

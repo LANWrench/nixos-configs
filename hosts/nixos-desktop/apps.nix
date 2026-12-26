@@ -204,7 +204,7 @@
       };
       # Role names, not models: what each role points at is managed in LiteLLM's
       # UI (https://llm.handmc.net/ui -> Models), so swapping a model never
-      # touches this file. Role guide: ~/nix-fleet/LLM-ROLES.md.
+      # touches this file. Role guide: ~/projects/nix-fleet/LLM-ROLES.md.
       agent = {
         build = {
           model = "litellm/general";

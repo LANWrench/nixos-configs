@@ -6,7 +6,7 @@
 }:
 
 let
-  flakeDir = "/home/michael/nix-config";
+  flakeDir = import ../lib/flake-dir.nix;
   host = config.networking.hostName;
 
   # Build-before-commit auto-update.
@@ -103,7 +103,7 @@ in
   # needs explicit trust for cross-user repo access, and a committer identity.
   environment.etc."gitconfig".text = ''
     [safe]
-        directory = /home/michael/nix-config
+        directory = ${flakeDir}
     [user]
         name = NixOS Auto-Update
         email = nixos-upgrade@nixos-desktop

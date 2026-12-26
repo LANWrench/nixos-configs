@@ -14,8 +14,10 @@ Everything else (home-manager, agenix, stylix, pkgs-stable) is wired by
 
 ## Things fixed by the config (read before you start)
 
-- **Repo location is fixed:** `/home/michael/nix-config`.
-  `features/auto-update.nix` hardcodes that path.
+- **Repo location is fixed:** `/home/michael/projects/nix-config`.
+  The path is set in `lib/flake-dir.nix`; the auto-update and health banner use it.
+  `wsl-work` uses neither, and its clone was at `~/nix-config` as of 2026-12-26.
+  Move it when convenient.
 - **No password is set declaratively** (`common/user.nix`), and SSH password
   login is off (`common/system.nix`). You set michael's password by hand once,
   during install.
@@ -86,8 +88,8 @@ Only `/mnt/etc/nixos/hardware-configuration.nix` is used; the generated
 
 ```bash
 nix-shell -p git
-git clone https://github.com/LANWrench/nixos-configs.git /mnt/home/michael/nix-config
-cd /mnt/home/michael/nix-config
+git clone https://github.com/LANWrench/nixos-configs.git /mnt/home/michael/projects/nix-config
+cd /mnt/home/michael/projects/nix-config
 
 mkdir hosts/laptop
 cp /mnt/etc/nixos/hardware-configuration.nix hosts/laptop/hardware-generated.nix
@@ -225,7 +227,7 @@ named output, so they don't affect other machines.
 ## Step 4: Install
 
 ```bash
-cd /mnt/home/michael/nix-config
+cd /mnt/home/michael/projects/nix-config
 git add .    # flakes only see git-tracked files
 
 nixos-install --flake .#laptop    # also prompts for a root password
@@ -234,7 +236,7 @@ nixos-install --flake .#laptop    # also prompts for a root password
 nixos-enter --root /mnt -c 'passwd michael'
 
 # The clone was made as root; hand it to michael (uid 1000, group users=100)
-chown -R 1000:100 /mnt/home/michael/nix-config
+chown -R 1000:100 /mnt/home/michael/projects
 
 reboot
 ```
@@ -248,7 +250,7 @@ new host:
 ssh-keygen -t ed25519 -C "michael@laptop"
 cat ~/.ssh/id_ed25519.pub        # add to GitHub: Settings → SSH and GPG keys
 
-cd ~/nix-config
+cd ~/projects/nix-config
 git remote set-url origin git@github.com:LANWrench/nixos-configs.git
 git add . && git commit -m "Add laptop host" && git push
 ```
@@ -256,7 +258,7 @@ git add . && git commit -m "Add laptop host" && git push
 From now on, rebuild with:
 
 ```bash
-sudo nixos-rebuild switch --flake ~/nix-config#laptop
+sudo nixos-rebuild switch --flake ~/projects/nix-config#laptop
 ```
 
 ## Step 6: Secrets (to enable backup etc.)
@@ -282,14 +284,14 @@ desktop, whose user key is a recipient of every secret.
    lets you re-encrypt from the laptop later.
 3. **On the desktop**, re-encrypt and push:
    ```bash
-   cd ~/nix-config/secrets
+   cd ~/projects/nix-config/secrets
    agenix -r          # agenix CLI comes from common/cli.nix
    cd .. && git add secrets && git commit -m "secrets: add laptop" && git push
    ```
 4. **On the laptop**, pull, uncomment `../../features/backup.nix` in
    `hosts/laptop/default.nix`, create the restic password, and rebuild:
    ```bash
-   cd ~/nix-config && git pull
+   cd ~/projects/nix-config && git pull
    sudo sh -c 'umask 077; nano /root/restic-password.txt'
    sudo nixos-rebuild switch --flake .#laptop
    ```
@@ -339,7 +341,7 @@ push from there; on other hosts, update with
 2. `<name> = mkHost { hostname = "<name>"; };` in flake.nix
 3. On the Windows machine: import the NixOS-WSL tarball
    (github.com/nix-community/NixOS-WSL/releases), clone this repo inside it
-   to `/home/michael/nix-config`, `git add .`, and
+   to `/home/michael/projects/nix-config`, `git add .`, and
    `sudo nixos-rebuild switch --flake .#<name>`. Restart the
    distro (`wsl --terminate <DistroName>`) so login switches to `wsl.defaultUser`.
    Sudo needs no password (NixOS-WSL default); run `passwd` to set one if desired.
@@ -391,7 +393,7 @@ After the first boot:
 - [ ] Network connection works (NetworkManager)
 - [ ] Audio works
 - [ ] Login shell is fish with starship prompt
-- [ ] `~/nix-config` is owned by michael (`ls -ld ~/nix-config`)
+- [ ] `~/projects/nix-config` is owned by michael (`ls -ld ~/projects/nix-config`)
 - [ ] Timers are running: `systemctl list-timers`
 - [ ] Snapshots configured (if using): `sudo snapper list-configs`
 - [ ] Backup runs (after Step 6): `systemctl status restic-backups-fullMachine`
