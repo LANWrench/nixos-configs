@@ -27,11 +27,10 @@
 
     # Numtide's AI-tools flake; used here for Claude Desktop (official Linux
     # beta, repackaged from Anthropic's .deb; bumped daily). Drop this once
-    # nixpkgs has claude-desktop (NixOS/nixpkgs#587988). follows is fine while
-    # nixpkgs tracks unstable; their README warns it breaks on stable branches.
+    # nixpkgs has claude-desktop (NixOS/nixpkgs#587988). No nixpkgs follows:
+    # newer Python packages in ours broke hermes-desktop (2026-12-25).
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
