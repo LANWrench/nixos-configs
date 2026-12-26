@@ -24,6 +24,15 @@
       url = "github:nix-community/NixOS-WSL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Numtide's AI-tools flake; used here for Claude Desktop (official Linux
+    # beta, repackaged from Anthropic's .deb; bumped daily). Drop this once
+    # nixpkgs has claude-desktop (NixOS/nixpkgs#587988). follows is fine while
+    # nixpkgs tracks unstable; their README warns it breaks on stable branches.
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

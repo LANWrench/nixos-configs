@@ -1,6 +1,7 @@
 {
   pkgs,
   pkgs-stable,
+  inputs,
   ...
 }:
 
@@ -69,6 +70,27 @@
       # unstable, not stable: 26.05 froze lmstudio at 0.4.15; unstable tracks
       # upstream releases. Swapped 2026-10-11.
       lmstudio
+      # Goose agent, desktop app. Runs locally; models through LiteLLM
+      # (https://llm.handmc.net/v1, its own virtual key, set in the app).
+      goose-desktop
+      # opencode desktop app. It bundles the unwrapped CLI and starts its own
+      # background server from it, so it needs the same LiteLLM env vars as
+      # programs.opencode.package below (see the notes there).
+      (symlinkJoin {
+        name = "opencode-desktop-litellm-${opencode-desktop.version}";
+        paths = [ opencode-desktop ];
+        nativeBuildInputs = [ makeWrapper ];
+        postBuild = ''
+          rm $out/bin/opencode-desktop
+          makeWrapper ${opencode-desktop}/bin/opencode-desktop $out/bin/opencode-desktop \
+            --set LITELLM_BASE_URL https://llm.handmc.net/v1 \
+            --run 'LITELLM_API_KEY="$(tr -d "\n" < ${config.age.secrets."opencode-env".path})"; export LITELLM_API_KEY'
+        '';
+      })
+      # Claude Desktop (official Linux beta), from the llm-agents flake input.
+      # Linux beta: no Computer Use; quick-entry hotkey needs GlobalShortcuts.
+      inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
+      inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hermes-desktop
 
       # Utilities
       localsend
