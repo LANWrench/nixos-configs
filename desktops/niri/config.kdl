@@ -393,6 +393,22 @@ binds {
     Mod+B hotkey-overlay-title="Open Brave"                 { spawn "brave"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen: DMS" { spawn "dms" "ipc" "call" "lock" "lock"; }
 
+    // Hex dictation (installed in hosts/nixos-desktop/apps.nix). Press, speak,
+    // press again to paste. Bound here because the GlobalShortcuts portal fails
+    // on niri ("could not complete BindShortcuts", 2026-12-29). niri 26.04 binds
+    // fire on press only, so this toggles; there is no hold-to-talk.
+    //
+    // TODO when niri is 26.12+ (press/release binds; the health banner says
+    // when): replace the Mod+D line with this hold-to-talk bind, then delete
+    // the "Hex hold-to-talk reminder" check in features/health-banner.nix.
+    //   Mod+D repeat=false {
+    //       press   { spawn "hex" "dictation" "start"; }
+    //       release { spawn "hex" "dictation" "stop"; }
+    //   }
+    // If a held Mod leaks into the paste, use a plain key such as F9 instead.
+    Mod+D hotkey-overlay-title="Dictate: Hex" { spawn "hex" "dictation" "toggle"; }
+    Mod+Shift+D hotkey-overlay-title="Paste last dictation: Hex" { spawn "hex" "paste-last"; }
+
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
     // For example, this is a standard bind to toggle the screen reader (orca).

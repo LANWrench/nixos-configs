@@ -18,9 +18,24 @@
       the context relevant to the current task. If AI_HOME or a file in it is
       unavailable, say so rather than guessing.
     '';
+    aiHomeLink = path:
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/ai-home/${path}";
   in {
     programs.claude-code.context = aiHomeContext; # ~/.claude/CLAUDE.md
     programs.opencode.context = aiHomeContext; # ~/.config/opencode/AGENTS.md
+
+    # AI Home's OpenCode agents and commands, and its skills for Claude Code.
+    # Out-of-store links, so edits in AI Home apply without a rebuild. Claude
+    # Code gets one link per skill because ~/.claude/skills also holds the
+    # app-managed synced/ folder. Add new AI Home skills to this list.
+    xdg.configFile = {
+      "opencode/agents".source = aiHomeLink "harness/opencode/agents";
+      "opencode/commands".source = aiHomeLink "harness/opencode/commands";
+    };
+    home.file = builtins.listToAttrs (map (skill: {
+      name = ".claude/skills/${skill}";
+      value.source = aiHomeLink "skills/${skill}";
+    }) [ "project-goals" "independent-review" ]);
 
     # Decrypt to a fixed absolute path. The home-manager agenix module otherwise
     # decrypts under ${XDG_RUNTIME_DIR}, and that literal string ends up in
@@ -100,12 +115,24 @@
             --run 'LITELLM_API_KEY="$(tr -d "\n" < ${config.age.secrets."opencode-env".path})"; export LITELLM_API_KEY'
         '';
       })
+      # T3 Code: GUI for coding agents, used mainly for its iPhone app (pairs
+      # with this machine), with OpenCode as the provider. Gives `t3code-desktop`
+      # and the `t3` server. It starts its own `opencode serve`; it should find the
+      # wrapped opencode (LiteLLM env) on PATH, but that's unverified: if models
+      # are missing, set the binary path in Settings → Providers. Added 2026-12-28.
+      t3code
       # Claude Desktop (official Linux beta), from the llm-agents flake input.
       # Linux beta: no Computer Use; quick-entry hotkey needs GlobalShortcuts.
       inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
       inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hermes-desktop
 
       # Utilities
+      # Hex (anoma.ly/hex): local voice dictation. Hold the shortcut, speak, and
+      # it pastes at the cursor. Its wrapper brings wtype/wl-copy for pasting on
+      # niri; the shortcut comes from the GlobalShortcuts portal
+      # (xdg-desktop-portal-gnome). Speech models download to ~/.local/share/hex
+      # on first run (`hex model install`). Started by hex.service below.
+      anomaly-hex
       localsend
       gnome-calculator
       teamviewer
@@ -136,6 +163,31 @@
 
     # Services
     services.podman.enable = true;
+
+    # Hex's background process, started with the niri session. Mirrors upstream's
+    # packaging/hex.service (nixpkgs ships no unit). The name matters: `hex` and
+    # `hex start` start hex.service when it's loaded, and session.env is the
+    # display environment they write for it.
+    systemd.user.services.hex = {
+      Unit = {
+        Description = "Hex background dictation";
+        PartOf = [ "graphical-session.target" ];
+        After = [ "graphical-session.target" ];
+        StartLimitIntervalSec = 60;
+        StartLimitBurst = 5;
+      };
+      Service = {
+        Type = "notify";
+        NotifyAccess = "main";
+        ExecStart = "${pkgs.anomaly-hex}/bin/hex service";
+        EnvironmentFile = "-%h/.local/share/hex/session.env";
+        Restart = "on-failure";
+        RestartSec = 3;
+        TimeoutStopSec = 30;
+        UMask = "0077";
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
 
     # Programs
     programs.onlyoffice.enable = true;
@@ -205,29 +257,33 @@
       # Role names, not models: what each role points at is managed in LiteLLM's
       # UI (https://llm.handmc.net/ui -> Models), so swapping a model never
       # touches this file. Role guide: ~/projects/nix-fleet/LLM-ROLES.md.
-      agent = {
+      # V2 fields (`agents`, `permissions` rule lists); the last matching rule wins.
+      agents = {
         build = {
           model = "litellm/general";
-          permission = {
-            edit = "allow";
-            bash = "allow";
-          };
+          permissions = [
+            { action = "edit"; resource = "*"; effect = "allow"; }
+            { action = "shell"; resource = "*"; effect = "allow"; }
+          ];
         };
         plan = {
           model = "litellm/strong";
-          permission = {
-            edit = "deny";
-            bash = "ask";
-          };
+          permissions = [
+            { action = "edit"; resource = "*"; effect = "deny"; }
+            { action = "shell"; resource = "*"; effect = "ask"; }
+          ];
         };
         chat = {
           model = "litellm/general";
-          permission = {
-            edit = "deny";
-            bash = "deny";
-          };
+          permissions = [
+            { action = "edit"; resource = "*"; effect = "deny"; }
+            { action = "shell"; resource = "*"; effect = "deny"; }
+          ];
         };
       };
+      # AI Home skills, read live (no rebuild needed after editing them). Skills
+      # also linked into ~/.claude/skills are found twice; same files, harmless.
+      skills = [ "${config.home.homeDirectory}/ai-home/skills" ];
       # Default stays a local model (no cloud cost); switch with /models in the TUI.
       # Must be one of the role names LiteLLM exposes.
       model = "litellm/local";

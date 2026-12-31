@@ -148,6 +148,22 @@ in
         fi
       fi
 
+      # Hex hold-to-talk reminder (added 2026-12-29). niri 26.04 binds fire on
+      # press only, so Hex's dictation key toggles. niri's press/release binds
+      # land in 26.12 ("Since: 26.12" in its docs). Clears itself once the toggle
+      # bind is gone from config.kdl. Delete this check after switching.
+      niri_hold_ready=""
+      _niri_kdl="${flakeDir}/desktops/niri/config.kdl"
+      if command -v niri >/dev/null 2>&1 && [ -f "$_niri_kdl" ] \
+        && grep -q '"hex" "dictation" "toggle"' "$_niri_kdl"; then
+        # "niri 26.12.1 (Nixpkgs)" -> 26.12 -> 2612
+        _niri_ver=$(niri --version 2>/dev/null | awk '{print $2}' | cut -d. -f1,2)
+        _niri_num=$(echo "$_niri_ver" | tr -d '.')
+        if [ "''${_niri_num:-0}" -ge 2612 ] 2>/dev/null; then
+          niri_hold_ready="$_niri_ver"
+        fi
+      fi
+
       # --- Build the attention block ---
       alert_lines=()
       hint_lines=()
@@ -221,6 +237,11 @@ in
       if [ -n "$stable_behind" ]; then
         alert_lines+=("''${YELLOW}! nixpkgs-stable behind — $stable_behind (pinned release likely EOL)''${NC}")
         hint_lines+=("fix:    set nixpkgs-stable.url to nixos-''${stable_behind##* } in ${flakeDir}/flake.nix")
+      fi
+
+      if [ -n "$niri_hold_ready" ]; then
+        alert_lines+=("''${YELLOW}! niri $niri_hold_ready supports hold-to-talk — Hex's Mod+D still toggles''${NC}")
+        hint_lines+=("fix:    use the press/release bind in the comment above Mod+D in ${flakeDir}/desktops/niri/config.kdl")
       fi
 
       # Filesystems at >=90% capacity (deduped by device: / and /home are
