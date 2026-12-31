@@ -35,7 +35,7 @@
     home.file = builtins.listToAttrs (map (skill: {
       name = ".claude/skills/${skill}";
       value.source = aiHomeLink "skills/${skill}";
-    }) [ "project-goals" "independent-review" ]);
+    }) [ "project-goals" "independent-review" "wrap-up" ]);
 
     # Decrypt to a fixed absolute path. The home-manager agenix module otherwise
     # decrypts under ${XDG_RUNTIME_DIR}, and that literal string ends up in
@@ -258,19 +258,54 @@
       # UI (https://llm.handmc.net/ui -> Models), so swapping a model never
       # touches this file. Role guide: ~/projects/nix-fleet/LLM-ROLES.md.
       # V2 fields (`agents`, `permissions` rule lists); the last matching rule wins.
+      # Global rules apply to every agent, subagents included (a subagent uses its
+      # own rules, not its parent's); agent rules are appended after these.
+      # Shell asks by default with a short read-only allowlist: the docs call
+      # command matching best effort and advise an allowlist over a blocklist.
+      # "Allow always" adds per-project approvals on top. Added 2026-12-31.
+      permissions = [
+        { action = "shell"; resource = "*"; effect = "ask"; }
+      ] ++ map (cmd: { action = "shell"; resource = "${cmd} *"; effect = "allow"; }) [
+        "ls" "cat" "head" "tail" "wc" "rg" "grep" "which" "pwd"
+        "git status" "git diff" "git log" "git show"
+        "nix eval" "nix build --no-link"
+      ] ++ [
+        # Exceptions inside allowed commands: --output writes files, rg --pre
+        # runs a program.
+        { action = "shell"; resource = "git *--output*"; effect = "ask"; }
+        { action = "shell"; resource = "rg *--pre*"; effect = "ask"; }
+        # Known gap (tested 2026-12-31, opencode 2.6.7): the scanner drops
+        # redirects, so an allowed command can write anywhere with `>`, e.g.
+        # `cat a > ~/b` ran with no prompt. A `*>*` ask rule didn't match, and
+        # external_directory doesn't see the target. Accepted: backups and git.
+        { action = "shell"; resource = "sudo *"; effect = "deny"; }
+        # Outside the project: ask, except these. Other projects are readable;
+        # editing them asks.
+        { action = "external_directory"; resource = "*"; effect = "ask"; }
+        { action = "external_directory"; resource = "~/ai-home/*"; effect = "allow"; }
+        { action = "external_directory"; resource = "~/projects/*"; effect = "allow"; }
+        { action = "external_directory"; resource = "/tmp/opencode/*"; effect = "allow"; }
+        { action = "external_directory"; resource = "/nix/store/*"; effect = "allow"; }
+        { action = "edit"; resource = "~/projects/*"; effect = "ask"; }
+        # Credentials and state files (the default already asks for .env files).
+        { action = "read"; resource = "~/.ssh/*"; effect = "ask"; }
+        { action = "read"; resource = "~/.kube/*"; effect = "ask"; }
+        { action = "read"; resource = "~/.config/agenix/*"; effect = "ask"; }
+        { action = "read"; resource = "*.tfstate*"; effect = "ask"; }
+        { action = "read"; resource = "*.tfvars"; effect = "ask"; }
+      ];
       agents = {
+        # Agent rules come after the global ones, so a broad rule here would
+        # cancel them: an `edit * allow` would skip the cross-project ask, and a
+        # `shell *` rule would replace the allowlist and the sudo deny. build
+        # relies on the default (edits allowed) plus the global rules.
         build = {
           model = "litellm/general";
-          permissions = [
-            { action = "edit"; resource = "*"; effect = "allow"; }
-            { action = "shell"; resource = "*"; effect = "allow"; }
-          ];
         };
         plan = {
           model = "litellm/strong";
           permissions = [
             { action = "edit"; resource = "*"; effect = "deny"; }
-            { action = "shell"; resource = "*"; effect = "ask"; }
           ];
         };
         chat = {
