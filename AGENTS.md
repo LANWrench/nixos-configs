@@ -5,7 +5,7 @@ NixOS and Home Manager config for Michael's own machines. Servers are in `~/proj
 Start with `README.md`: "Where is…?" finds existing settings and "Where does a new thing go?" places new ones. Runbooks are in `docs/`.
 
 ## Rules
-- Get approval before `nixos-rebuild test` or `switch`; both activate the config.
+- Get approval before `nixos-rebuild test` or `switch`; both activate the config. Agents can't run them (sudo needs a password and OpenCode denies `sudo`), so ask Michael to run them.
 - Don't leave unfinished edits in tracked files. The weekly auto-update builds and activates the working tree, including uncommitted changes.
 - Anything in `common/` also reaches `wsl-work`, a work machine. Keep personal context and apps in `hosts/nixos-desktop/`.
 - Keep Nix explicit: no `mkDefault` or conditionals in shared files. If a shared setting breaks one host, move it to the module or host that owns it.
